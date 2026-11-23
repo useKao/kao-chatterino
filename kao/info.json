@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Chatterino/chatterino2/master/docs/plugin-info.schema.json",
+  "name": "Kao",
+  "description": "Right-click a 7TV emote in chat and add it to your Discord server with Kao.",
+  "authors": ["Kao"],
+  "homepage": "https://usekao.com",
+  "tags": ["emotes", "discord", "7tv"],
+  "version": "0.1.0",
+  "license": "MIT",
+  "permissions": [{ "type": "Network" }, { "type": "FilesystemRead" }, { "type": "FilesystemWrite" }]
+}
