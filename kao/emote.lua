@@ -1,7 +1,7 @@
 -- Pure helpers: which emotes Kao can add, and how to read them from Chatterino.
 local M = {}
 
-M.SUPPORTED = { ["7TV"] = true }
+M.SUPPORTED = { ["7TV"] = true, FFZ = true }
 
 function M.provider_from_home(home)
   if type(home) ~= "string" then return nil end

@@ -34,9 +34,10 @@ end
 
 local function add_resolved(channel, e, server)
   if not e.needs_resolve then return add.add(channel, e, server) end
-  resolve.seventv_id(e.name, channel, e.global, function(id)
+  local lookup = e.provider == "FFZ" and resolve.ffz_id or resolve.seventv_id
+  lookup(e.name, channel, e.global, function(id)
     if not id then
-      chat.say(channel, "Couldn't find " .. e.name .. " on 7TV. Copy the emote link and use /kao add <link> instead.")
+      chat.say(channel, "Couldn't find " .. e.name .. " on " .. e.provider .. ". Copy the emote link and use /kao add <link> instead.")
       return
     end
     add.add(channel, { provider = e.provider, id = id, name = e.name }, server)

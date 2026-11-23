@@ -10,7 +10,6 @@ local last_add = nil
 
 local UNSUPPORTED = {
   BTTV = "BTTV emotes can't be added yet.",
-  FFZ = "FFZ emotes can't be added yet.",
 }
 
 local function emote_label(e, view)

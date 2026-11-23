@@ -33,7 +33,7 @@ If the link doesn't open, the folder is:
 
 1. On the Plugins page, tick **Enable plugins**.
 2. Find **Kao** in the list. It asks for these permissions:
-   - **Network**, to talk to usekao.com and look up 7TV emotes;
+   - **Network**, to talk to usekao.com and look up 7TV and FFZ emotes;
    - **Read and write files in its own data folder**, to remember your link.
 3. Click **Enable** under Kao.
 
@@ -46,7 +46,7 @@ If the link doesn't open, the folder is:
 
 ## 6. Add an emote
 
-Right-click a 7TV emote in chat → **Add to Discord (Kao)** → pick a server. Kao posts in chat when
+Right-click a 7TV or FFZ emote in chat → **Add to Discord (Kao)** → pick a server. Kao posts in chat when
 it's added, with an **Undo** link (30 seconds).
 
 Without right-click (upstream Chatterino stable): right-click the emote → **Copy emote link**, then
@@ -55,7 +55,7 @@ type `/kao add <paste the link>`. Set the server it uses with `/kao servers` and
 
 ## Troubleshooting
 
-- **No "Add to Discord (Kao)" item.** It only appears on 7TV emotes. BTTV and FFZ emotes can't be
+- **No "Add to Discord (Kao)" item.** It only appears on 7TV and FFZ emotes. BTTV emotes can't be
   added yet, and Twitch emotes never can. On upstream Chatterino stable there is no right-click
   hook; use `/kao add <link>`.
 - **"Not linked" or "Your Kao link has ended".** Type `/kao link` again. Links end after 30 days

@@ -1,11 +1,11 @@
 # Kao for Chatterino
 
-A Chatterino plugin that adds **Add to Discord (Kao)** to the right-click menu on 7TV emotes in
-chat, and a `/kao` command. It talks to Kao's extension API (`/api/extension/*`) with a token you
+A Chatterino plugin that adds **Add to Discord (Kao)** to the right-click menu on 7TV and FFZ emotes
+in chat, and a `/kao` command. It talks to Kao's extension API (`/api/extension/*`) with a token you
 approve on usekao.com.
 
 Works in Chatterino7 2.5.6+ and upstream Chatterino nightly (right-click and `/kao`), and in
-Moltorino (right-click finds the emote by name in the channel's 7TV set). Upstream Chatterino stable
+Moltorino (right-click finds the emote by name in the channel's 7TV or FFZ set). Upstream Chatterino stable
 2.5.6 has no right-click hook for plugins, so there it's `/kao add <emote link>` only.
 
 Install steps for users: [docs/install.md](docs/install.md).
@@ -17,7 +17,7 @@ Install steps for users: [docs/install.md](docs/install.md).
 | `/kao link` | Shows a usekao.com link and code; approve it there and the plugin links itself |
 | `/kao servers` | Lists your servers with numbers |
 | `/kao default <number or name>` | Sets the server `/kao add` uses (the same default as the browser extension) |
-| `/kao add <emote link> [number or name]` | Adds a 7TV emote from its link (Chatterino's right-click → Copy emote link) |
+| `/kao add <emote link> [number or name]` | Adds a 7TV or FFZ emote from its link (Chatterino's right-click → Copy emote link) |
 | `/kao undo` | Removes the emote you just added, within 30 seconds |
 | `/kao status`, `/kao unlink` | Shows or removes the link |
 
