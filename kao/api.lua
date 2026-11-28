@@ -3,7 +3,7 @@ local store = require("store")
 
 local M = {}
 
-M.VERSION = "0.2.0"
+M.VERSION = "0.2.1"
 
 local key_counter = 0
 

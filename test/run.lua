@@ -101,6 +101,19 @@ test("reads pasted emote links and Moltorino tooltips", function()
   eq(emote.channel_name("/whispers"), nil)
 end)
 
+test("Moltorino tooltips for aliased, personal and escaped emotes", function()
+  boot()
+  local emote = require("emote")
+  local aliased = emote.from_tooltip("OMEDAMN<br>Alias of omE<br>Channel 7TV Emote<br>By: someone")
+  eq(aliased and aliased.name, "OMEDAMN", "the alias is the name in the channel's set")
+  eq(aliased.provider, "7TV")
+  eq(aliased.global, false)
+  eq(emote.from_tooltip("Clap<br>Alias of Clap2<br>Global 7TV Emote<br>By: x").global, true)
+  eq(emote.from_tooltip("classic<br>Personal 7TV Emote<br>By: x").provider, "7TV")
+  eq(emote.from_tooltip("&lt;3&amp;<br>Channel FFZ Emote<br>By: x").name, "<3&")
+  eq(emote.from_tooltip("Kappa<br>Twitch Emote"), nil)
+end)
+
 test("/kao link shows the approval link, polls, and saves the token once approved", function()
   boot()
   local ch = fake.channel("forsen")
@@ -349,6 +362,24 @@ test("Moltorino fallback: resolves a tooltip-only emote by name before adding", 
   fake.respond("POST /api/extension/imports", 202, { import = { id = "imp-3", state = "adding" } })
   menu.menus[1].items[1].cb()
   eq(fake.last_request("POST /api/extension/imports").body.emoteId, "01ABC")
+end)
+
+test("Moltorino fallback: a personal 7TV emote is found in the sender's personal set", function()
+  boot(linked())
+  fake.respond("GET /api/extension/servers", 200, SERVERS)
+  require("servers").refresh()
+  local menu = fake.menu()
+  local element = fake.element(nil, { type = "emote", tooltip = "classic<br>Personal 7TV Emote<br>By: someone" })
+  fake.menu_hook({ message_element = element, message = { user_id = "71092938" }, menu = menu, channel = fake.channel("forsen", "22484632") })
+  eq(#menu.menus, 1)
+  fake.respond("GET /v3/users/twitch/71092938", 200, { user = { emote_sets = {
+    { id = "chan", flags = 0 },
+    { id = "pers", flags = 4 },
+  } } })
+  fake.respond("GET /v3/emote-sets/pers", 200, { emotes = { { id = "01PERSONAL", name = "classic" } } })
+  fake.respond("POST /api/extension/imports", 202, { import = { id = "imp-9", state = "adding" } })
+  menu.menus[1].items[1].cb()
+  eq(fake.last_request("POST /api/extension/imports").body.emoteId, "01PERSONAL")
 end)
 
 for _, t in ipairs(tests) do

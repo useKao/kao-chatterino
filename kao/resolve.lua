@@ -27,6 +27,28 @@ function M.seventv_id(name, channel, global, cb)
   end)
 end
 
+local PERSONAL_SET_FLAG = 4
+
+-- A 7TV personal emote belongs to the chatter who sent it, not the channel: look in their personal
+-- set. cb(id_or_nil)
+function M.seventv_personal_id(name, sender_twitch_id, cb)
+  if type(sender_twitch_id) ~= "string" or sender_twitch_id == "" then return cb(nil) end
+  api.request(c2.HTTPMethod.Get, "https://7tv.io/v3/users/twitch/" .. sender_twitch_id, { auth = false }, function(status, body)
+    local sets = status == 200 and type(body) == "table" and type(body.user) == "table" and body.user.emote_sets
+    local personal = nil
+    for _, set in ipairs(type(sets) == "table" and sets or {}) do
+      if type(set) == "table" and type(set.flags) == "number" and (set.flags & PERSONAL_SET_FLAG) ~= 0 and type(set.id) == "string" then
+        personal = set.id
+        break
+      end
+    end
+    if not personal then return cb(nil) end
+    api.request(c2.HTTPMethod.Get, "https://7tv.io/v3/emote-sets/" .. personal, { auth = false }, function(set_status, set_body)
+      cb(set_status == 200 and find_in_set(set_body, name) or nil)
+    end)
+  end)
+end
+
 local function find_in_ffz_sets(body, name)
   if type(body) ~= "table" or type(body.sets) ~= "table" then return nil end
   for _, set in pairs(body.sets) do

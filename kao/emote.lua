@@ -55,16 +55,27 @@ function M.from_link(text)
   return nil
 end
 
--- Builds without to_json (Moltorino 15.5.2) only expose the tooltip:
--- "Name<br>Channel 7TV Emote<br>By: someone" or "Name<br>Global 7TV Emote".
+local function unescape_html(text)
+  return (text:gsub("&lt;", "<"):gsub("&gt;", ">"):gsub("&quot;", '"'):gsub("&#39;", "'"):gsub("&amp;", "&"))
+end
+
+-- Builds without to_json (Moltorino 15.5.2) only expose the tooltip, with the HTML-escaped name
+-- first and the kind on a later line: "Name<br>Channel 7TV Emote<br>By: someone",
+-- "Name<br>Global 7TV Emote", or for an aliased 7TV emote
+-- "Alias<br>Alias of Original<br>Channel 7TV Emote<br>By: someone".
 function M.from_tooltip(tooltip)
   if type(tooltip) ~= "string" then return nil end
-  local name, label = tooltip:match("^([^<]+)<br>([^<]+)")
-  if not name then return nil end
-  local scope, provider = label:match("^(%a+) (%w+) Emote$")
-  if provider == "BetterTTV" then provider = "BTTV" end
-  if provider ~= "7TV" and provider ~= "FFZ" and provider ~= "BTTV" then return nil end
-  return { name = name, provider = provider, global = scope == "Global" }
+  local lines = {}
+  for line in (tooltip .. "<br>"):gmatch("(.-)<br>") do table.insert(lines, line) end
+  if #lines < 2 or lines[1] == "" then return nil end
+  for i = 2, #lines do
+    local scope, provider = lines[i]:match("^(%a+) (%w+) Emote$")
+    if provider == "BetterTTV" then provider = "BTTV" end
+    if provider == "7TV" or provider == "FFZ" or provider == "BTTV" then
+      return { name = unescape_html(lines[1]), provider = provider, global = scope == "Global", personal = scope == "Personal" }
+    end
+  end
+  return nil
 end
 
 -- Kao's channel field only takes [A-Za-z0-9_.-]{1,64}.

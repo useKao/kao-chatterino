@@ -27,7 +27,7 @@ function M.emotes_for(element)
   local ok_tooltip, tooltip = pcall(function() return element.tooltip end)
   local guess = ok_tooltip and emote.from_tooltip(tooltip) or nil
   if guess and emote.SUPPORTED[guess.provider] then
-    return { { provider = guess.provider, name = guess.name, global = guess.global, needs_resolve = true } }
+    return { { provider = guess.provider, name = guess.name, global = guess.global, personal = guess.personal, needs_resolve = true } }
   end
   return {}
 end
@@ -35,6 +35,9 @@ end
 local function add_resolved(channel, e, server)
   if not e.needs_resolve then return add.add(channel, e, server) end
   local lookup = e.provider == "FFZ" and resolve.ffz_id or resolve.seventv_id
+  if e.personal then
+    lookup = function(name, _, _, cb) resolve.seventv_personal_id(name, e.sender_id, cb) end
+  end
   lookup(e.name, channel, e.global, function(id)
     if not id then
       chat.say(channel, "Couldn't find " .. e.name .. " on " .. e.provider .. ". Copy the emote link and use /kao add <link> instead.")
@@ -81,7 +84,9 @@ end
 function M.on_context_menu(ctx)
   local ok, found = pcall(M.emotes_for, ctx.message_element)
   if not ok or #found == 0 then return end
+  local has_sender, sender_id = pcall(function() return ctx.message.user_id end)
   for _, e in ipairs(found) do
+    if has_sender then e.sender_id = sender_id end
     local title = #found > 1 and ("Add " .. e.name .. " to Discord (Kao)") or "Add to Discord (Kao)"
     fill_server_menu(ctx.menu:add_menu(title), ctx.channel, e)
   end
