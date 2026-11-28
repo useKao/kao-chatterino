@@ -3,6 +3,7 @@ local api = require("api")
 local chat = require("chat")
 local emote = require("emote")
 local link = require("link")
+local resolve = require("resolve")
 local servers = require("servers")
 local store = require("store")
 
@@ -12,8 +13,9 @@ local HELP = {
   "/kao link: link Chatterino to your Kao account",
   "/kao servers: list your servers (numbers work in the commands below)",
   "/kao default <number or name>: choose the server used by /kao add",
-  "/kao add <emote link> [number or name]: add a 7TV emote from its link",
+  "/kao add <emote name or link> [server number or name]: add a 7TV or FFZ emote",
   "/kao undo: remove the last emote you added (within 30 seconds)",
+  "/kao recent: your last 5 adds and how they went",
   "/kao status, /kao unlink",
 }
 
@@ -84,19 +86,30 @@ function M.run(ctx)
   end
   if sub == "add" then
     if not require_link(channel) then return end
-    local target = emote.from_link(words[3])
-    if not target then return chat.say(channel, "Usage: /kao add <7tv.app emote link> [server]") end
+    local given = words[3]
+    if not given or given == "" then return chat.say(channel, "Usage: /kao add <emote name or link> [server]") end
+    local target = emote.from_link(given)
     local query = table.concat(words, " ", 4)
     return with_servers(channel, function()
       local server = query ~= "" and servers.find(query) or servers.default_server()
       if not server then
-        return chat.say(channel, query ~= "" and ("No server matches " .. query .. ".") or "Pick a server: /kao add <link> <number>, or set one with /kao default.")
+        return chat.say(channel, query ~= "" and ("No server matches " .. query .. ".") or "Pick a server: /kao add <emote> <number>, or set one with /kao default.")
       end
-      add.add(channel, target, server)
+      if target then return add.add(channel, target, server) end
+      resolve.by_name(given, channel, function(found)
+        if not found then
+          return chat.say(channel, "Couldn't find a 7TV or FFZ emote called " .. given .. " in this channel. Paste its link instead.")
+        end
+        add.add(channel, found, server)
+      end)
     end)
   end
   if sub == "undo" then
-    if require_link(channel) then add.undo(channel) end
+    if require_link(channel) then add.undo(channel, words[3]) end
+    return
+  end
+  if sub == "recent" then
+    if require_link(channel) then add.recent(channel, 5) end
     return
   end
   chat.say(channel, table.concat(HELP, " · "))

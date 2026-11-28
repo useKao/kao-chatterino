@@ -5,7 +5,7 @@
   "authors": ["Kao"],
   "homepage": "https://usekao.com",
   "tags": ["emotes", "discord", "7tv", "ffz"],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "permissions": [{ "type": "Network" }, { "type": "FilesystemRead" }, { "type": "FilesystemWrite" }]
 }

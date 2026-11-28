@@ -46,11 +46,19 @@ If the link doesn't open, the folder is:
 
 ## 6. Add an emote
 
-Right-click a 7TV or FFZ emote in chat → **Add to Discord (Kao)** → pick a server. Kao posts in chat when
-it's added, with an **Undo** link (30 seconds).
+Right-click a 7TV or FFZ emote in chat → **Add to Discord (Kao)** → pick a server.
 
-Without right-click (upstream Chatterino stable): right-click the emote → **Copy emote link**, then
-type `/kao add <paste the link>`. Set the server it uses with `/kao servers` and
+Kao posts one line for the add and keeps changing that same line: purple while it's adding, green
+with ✓ when it's in your server (with **Undo** for 30 seconds and **View**), red with ✗ and the reason
+if it failed (with **Fix** when there's something to fix).
+
+**In a busy chat, open a Mentions split.** The line scrolls away fast in a big chat, so Kao copies it
+into Chatterino's Mentions tab too: click **+** in a split's header (or Add split) and choose
+**Mentions**. Mentions doesn't show colours, so look for ✓ and ✗. `/kao recent` lists your last 5
+adds and how they went.
+
+Without right-click (upstream Chatterino stable), type `/kao add <emote name>` in the channel the
+emote is from, or `/kao add <emote link>`. Set the server it uses with `/kao servers` and
 `/kao default <number>`.
 
 ## Troubleshooting

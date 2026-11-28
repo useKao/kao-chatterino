@@ -7,7 +7,7 @@ local fake = require("fake_c2")
 -- Chatterino plugins run without the os library; keep what the harness needs, hide the rest.
 local os_remove, os_exit = os.remove, os.exit
 os = nil
-local PLUGIN_MODULES = { "init", "api", "clock", "chat", "emote", "link", "servers", "store", "add", "resolve", "menu", "commands" }
+local PLUGIN_MODULES = { "init", "api", "clock", "chat", "emote", "link", "servers", "store", "add", "resolve", "menu", "commands", "status" }
 
 local function boot(files)
   for _, name in ipairs(PLUGIN_MODULES) do package.loaded[name] = nil end
@@ -196,16 +196,85 @@ test("picking a server quick adds the emote, follows it, and offers Undo", funct
   eq(post.body.channel, "forsen")
   eq(post.body.entry, "context-menu")
   if not post.headers["Idempotency-Key"] then error("missing Idempotency-Key") end
-  contains(ch:last(), "Adding FeelsWeirdMan to Main")
+  contains(ch:last(), "Adding [https://cdn.7tv.app/emote/01GB4FWTR8000DGEZ8VYY59RBN/1x.webp] FeelsWeirdMan to Main")
 
-  fake.respond("GET /api/extension/imports/imp-1", 200, { import = { id = "imp-1", state = "added", emote = { name = "FeelsWeirdMan" }, server = { name = "Main" } } })
+  fake.respond("GET /api/extension/imports/imp-1", 200, { import = { id = "imp-1", state = "added", emote = { name = "FeelsWeirdMan" }, server = { id = "111", name = "Main" } } })
   fake.run_timers()
-  contains(ch:last(), "Added FeelsWeirdMan to Main")
-  eq(ch.last_link.value, "/kao undo")
+  contains(ch:last(), "Added [https://cdn.7tv.app/emote/01GB4FWTR8000DGEZ8VYY59RBN/1x.webp] FeelsWeirdMan to Main")
+  contains(ch:last(), "Undo")
+  eq(ch.last_link.value, "https://usekao.com/dashboard/servers/111")
 
   fake.respond("DELETE /api/extension/imports/imp-1", 200, { undo = "undone", import = { id = "imp-1", state = "undone", emote = { name = "FeelsWeirdMan" }, server = { name = "Main" } } })
-  fake.commands["/kao"]({ words = { "/kao", "undo" }, channel = ch })
+  fake.commands["/kao"]({ words = { "/kao", "undo", "imp-1" }, channel = ch })
   contains(ch:last(), "was removed from Main")
+end)
+
+test("one add is one line: it changes in place, turns green, and is copied to Mentions", function()
+  boot(linked())
+  fake.respond("GET /api/extension/servers", 200, SERVERS)
+  require("servers").refresh()
+  local ch = fake.channel("xqc")
+  fake.mentions = fake.channel("/mentions")
+  fake.respond("POST /api/extension/imports", 202, { import = { id = "imp-6", state = "queued", queue = { message = "Discord is pacing new emotes" } } })
+  fake.commands["/kao"]({ words = { "/kao", "add", "https://7tv.app/emotes/01GB4FWTR8000DGEZ8VYY59RBN", "1" }, channel = ch })
+  eq(#ch.messages, 1, "lines in chat")
+  contains(ch:last(), "Discord is pacing new emotes")
+  eq(ch:last_object().init.highlight_color, "#507C4DFF", "working colour")
+  ch:add_system_message("someone else chatting")
+
+  fake.respond("GET /api/extension/imports/imp-6", 200, { import = { id = "imp-6", state = "added", emote = { name = "FeelsWeirdMan" }, server = { id = "111", name = "Main" } } })
+  fake.run_timers()
+  eq(#ch.messages, 2, "the add line was replaced, not repeated")
+  contains(ch.messages[1], "Added")
+  eq(ch.objects[1].init.highlight_color, "#502ECC71", "added colour")
+  eq(#fake.mentions.messages, 1, "lines in Mentions")
+  contains(fake.mentions:last(), "Added")
+
+  fake.run_timers()
+  if ch.messages[1]:find("Undo", 1, true) then error("Undo should go once the 30 s window has passed") end
+end)
+
+test("a line the chat has already dropped is posted again with the result", function()
+  boot(linked())
+  fake.respond("GET /api/extension/servers", 200, SERVERS)
+  require("servers").refresh()
+  local ch = fake.channel("xqc")
+  fake.respond("POST /api/extension/imports", 202, { import = { id = "imp-7", state = "adding" } })
+  fake.commands["/kao"]({ words = { "/kao", "add", "https://7tv.app/emotes/01GB4FWTR8000DGEZ8VYY59RBN", "1" }, channel = ch })
+  ch:drop_all()
+  fake.respond("GET /api/extension/imports/imp-7", 200, { import = { id = "imp-7", state = "failed", failure = { message = "Main has no free slots", fixUrl = "https://usekao.com/dashboard/servers/111" } } })
+  fake.run_timers()
+  eq(#ch.messages, 1)
+  contains(ch:last(), "wasn't added: Main has no free slots")
+  eq(ch:last_object().init.highlight_color, "#50E74C3C", "failed colour")
+  eq(ch.last_link.value, "https://usekao.com/dashboard/servers/111")
+end)
+
+test("/kao add finds an emote by name in the channel's sets", function()
+  boot(linked())
+  fake.respond("GET /api/extension/servers", 200, SERVERS)
+  require("servers").refresh()
+  local ch = fake.channel("forsen", "22484632")
+  fake.respond("GET /v3/users/twitch/22484632", 200, { emote_set = { emotes = {} } })
+  fake.respond("GET /v1/room/id/22484632", 200, { sets = { ["1"] = { emoticons = { { id = 592863, name = "Hmm" } } } } })
+  fake.respond("POST /api/extension/imports", 202, { import = { id = "imp-8", state = "adding" } })
+  fake.commands["/kao"]({ words = { "/kao", "add", "Hmm" }, channel = ch })
+  local post = fake.last_request("POST /api/extension/imports")
+  eq(post.body.provider, "FFZ")
+  eq(post.body.emoteId, "592863")
+end)
+
+test("/kao recent lists the last adds with their outcome", function()
+  boot(linked())
+  local ch = fake.channel("forsen")
+  fake.respond("GET /api/extension/imports?limit=5", 200, { imports = {
+    { state = "added", emote = { name = "catJAM", previewUrl = "https://usekao.com/api/ingress/a" }, server = { name = "Main" } },
+    { state = "failed", emote = { name = "Hmm" }, server = { name = "Main" }, failure = { message = "No free slots" } },
+  } })
+  fake.commands["/kao"]({ words = { "/kao", "recent" }, channel = ch })
+  eq(#ch.messages, 3)
+  contains(ch.messages[2], "✓ [https://usekao.com/api/ingress/a] catJAM → Main")
+  contains(ch.messages[3], "✗ Hmm → Main: No free slots")
 end)
 
 test("a refused add shows Kao's reason", function()

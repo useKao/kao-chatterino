@@ -52,4 +52,24 @@ function M.ffz_id(name, channel, global, cb)
   end)
 end
 
+-- For /kao add <name>: the channel's 7TV, then its FFZ, then the global sets, in that order.
+-- cb(emote_or_nil) with { provider, id, name }.
+function M.by_name(name, channel, cb)
+  local steps = {
+    { "7TV", M.seventv_id, false },
+    { "FFZ", M.ffz_id, false },
+    { "7TV", M.seventv_id, true },
+    { "FFZ", M.ffz_id, true },
+  }
+  local function try(i)
+    local step = steps[i]
+    if not step then return cb(nil) end
+    step[2](name, channel, step[3], function(id)
+      if id then return cb({ provider = step[1], id = id, name = name }) end
+      try(i + 1)
+    end)
+  end
+  try(1)
+end
+
 return M

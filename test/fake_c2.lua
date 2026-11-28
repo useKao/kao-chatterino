@@ -14,7 +14,20 @@ c2 = {
   HTTPMethod = { Get = "GET", Post = "POST", Put = "PUT", Delete = "DELETE", Patch = "PATCH" },
   LinkType = enum({ "Url", "UserAction", "InsertText" }),
   LogLevel = enum({ "Debug", "Info", "Warning", "Critical" }),
-  MessageFlag = { System = 1 },
+  MessageFlag = { System = 1, Highlighted = 4 },
+  MessageElementFlag = { EmoteImage = 8 },
+}
+
+c2.Image = {
+  from_url = function(url, scale) return { url = url, scale = scale } end,
+}
+
+-- The Mentions tab; tests that want it set fake.mentions.
+c2.Channel = {
+  by_name = function(name)
+    if name == "/mentions" then return fake.mentions end
+    return nil
+  end,
 }
 
 function c2.log(_, ...)
@@ -96,14 +109,44 @@ function fake.channel(name, twitch_id)
   function ch:get_twitch_id() return self.twitch_id end
   function ch:is_valid() return true end
   function ch:add_system_message(text) table.insert(self.messages, text) end
-  function ch:add_message(message)
+  ch.objects = {}
+  local function render(self, message)
     local words = {}
     for _, el in ipairs(message.init.elements) do
-      table.insert(words, el.text)
+      if el.type == "image" then
+        table.insert(words, "[" .. el.image.url .. "]")
+      else
+        table.insert(words, el.text)
+      end
       if el.link then self.last_link = el.link end
     end
-    table.insert(self.messages, table.concat(words, " "))
+    return table.concat(words, " ")
   end
+  function ch:add_message(message)
+    table.insert(self.messages, render(self, message))
+    self.objects[#self.messages] = message
+  end
+  function ch:find_message_by_id(id)
+    for i = #self.messages, 1, -1 do
+      local m = self.objects[i]
+      if m and m.init.id == id then return m end
+    end
+    return nil
+  end
+  function ch:replace_message(old, new)
+    for i = #self.messages, 1, -1 do
+      if self.objects[i] == old then
+        self.messages[i] = render(self, new)
+        self.objects[i] = new
+        return
+      end
+    end
+  end
+  -- Simulates the chat dropping old lines from its buffer.
+  function ch:drop_all()
+    self.messages, self.objects = {}, {}
+  end
+  function ch:last_object() return self.objects[#self.messages] end
   function ch:last() return self.messages[#self.messages] end
   return ch
 end
@@ -131,6 +174,7 @@ end
 
 function fake.reset()
   fake.requests, fake.responses, fake.timers, fake.logs = {}, {}, {}, {}
+  fake.mentions = nil
 end
 
 return fake
